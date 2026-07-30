@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "default_profile": "local",
+  "managed": [
+    "MODEL_PROVIDER",
+    "MODEL_NAME",
+    "MODEL_ENDPOINT",
+    "MODEL_TEMPERATURE"
+  ],
+  "profiles": {
+    "local": {
+      "MODEL_PROVIDER": "ollama",
+      "MODEL_NAME": "qwen2.5-coder:7b",
+      "MODEL_ENDPOINT": "http://127.0.0.1:11434/v1",
+      "MODEL_TEMPERATURE": "0.2"
+    },
+    "research": {
+      "MODEL_PROVIDER": "ollama",
+      "MODEL_NAME": "llama3.1:8b",
+      "MODEL_ENDPOINT": "http://127.0.0.1:11434/v1",
+      "MODEL_TEMPERATURE": "0.7"
+    },
+    "ci": {
+      "MODEL_PROVIDER": "mock",
+      "MODEL_NAME": "deterministic-small",
+      "MODEL_ENDPOINT": "http://127.0.0.1:8080/v1",
+      "MODEL_TEMPERATURE": "0"
+    }
+  },
+  "projects": {
+    "research-app": {
+      "profile": "research",
+      "overrides": {
+        "MODEL_NAME": "research-large"
+      }
+    },
+    "ci-runner": {
+      "profile": "ci"
+    }
+  }
+}
