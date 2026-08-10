@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../lib/model_env.sh
+source "$script_dir/../lib/model_env.sh"
+
+usage() {
+  cat <<'USAGE'
+model-env - switch model environment variables per project
+
+Usage:
+  model-env [command] [options]
+
+Commands:
+  print     write shell assignments to stdout (default)
+  write     write assignments to a file and run hooks
+  check     validate the JSON configuration
+  list      list profiles and configured projects
+
+Options:
+  --config PATH    configuration file
+  --project PATH   project directory (default: current directory)
+  --profile NAME   override the profile selected by the project
+  --file PATH      output file for write (default: PROJECT/.model-env)
+  --no-hooks       skip pre-apply and post-apply hooks
+  -h, --help       show this help
+
+Examples:
+  eval "$(model-env --config config/models.json print)"
+  model-env --config config/models.json write
+USAGE
+}
+
+command=print
+config=
+project=${MODEL_ENV_PROJECT:-$PWD}
+profile=
+out=
+hooks=1
+
+while (($# > 0)); do
+  case "$1" in
+    -h|--help) usage; exit 0 ;;
+    --config) config=${2:?missing value for --config}; shift 2 ;;
+    --project) project=${2:?missing value for --project}; shift 2 ;;
+    --profile) profile=${2:?missing value for --profile}; shift 2 ;;
+    --file) out=${2:?missing value for --file}; shift 2 ;;
+    --no-hooks) hooks=0; shift ;;
+    print|write|check|list) command=$1; shift ;;
+    --) shift; break ;;
+    *) printf 'model-env: unknown argument: %s\n' "$1" >&2; exit 2 ;;
+  esac
+done
+
+if (($# > 0)); then
+  printf 'model-env: unexpected argument: %s\n' "$1" >&2
+  exit 2
+fi
+
+if [[ -z "$config" ]]; then
+  config=$(model_env_default_config "$project")
+fi
+
+case "$command" in
+  print) model_env_print "$config" "$project" "$profile" ;;
+  write) model_env_write "$config" "$project" "$profile" "${out:-$project/.model-env}" "$hooks" ;;
+  check) model_env_check "$config" ;;
+  list) model_env_list "$config" ;;
+  *) printf 'model-env: unknown command: %s\n' "$command" >&2; exit 2 ;;
+esac
